@@ -901,6 +901,44 @@ async def test_schedule_using_condition(
         await check_state_at_time(hass, sensor, now, "evening")
 
 
+async def test_schedule_with_invalid_device_condition(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+):
+    ret = await setup.async_setup_component(
+        hass,
+        SENSOR,
+        {
+            SENSOR: [
+                {
+                    "platform": DOMAIN,
+                    "name": "test_invalid_condition",
+                    "events": [
+                        {
+                            "start": "06:00",
+                            "end": "07:00",
+                            "state": "on",
+                            "condition": [
+                                {
+                                    "condition": "device",
+                                    "device_id": "unknown_device",
+                                    "domain": "light",
+                                    "type": "is_on",
+                                    "entity_id": "light.unknown",
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+    assert ret, "Setup failed"
+
+    assert hass.states.get("sensor.test_invalid_condition") is None
+    assert "test_invalid_condition: invalid condition" in caplog.text
+
+
 async def test_extra_attributes(hass: HomeAssistant):
     configfile = "tests/../config/schedules/fan-coil.yaml"
     sensorname = "fan_coil_heating_schedule"

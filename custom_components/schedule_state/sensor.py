@@ -243,6 +243,17 @@ async def async_setup_platform(
     await async_setup_reload_service(hass, DOMAIN, PLATFORMS)
     await async_setup_services(hass)
 
+    for event in config.get(CONF_EVENTS, []):
+        if (cond := event.get(CONF_CONDITION)) is None:
+            continue
+        try:
+            event[CONF_CONDITION] = await condition.async_validate_conditions_config(
+                hass, cond
+            )
+        except (vol.Invalid, HomeAssistantError) as ex:
+            _LOGGER.error("%s: invalid condition: %s", config.get(CONF_NAME), ex)
+            return
+
     data = ScheduleSensorData(hass, config)
     await data.process_events()
 
